@@ -2,3 +2,4 @@
 __pycache__/
 drafts/
 .x_refresh_token
+.venv/
