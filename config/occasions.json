@@ -1,0 +1,6 @@
+{
+  "note": "Fixed-date occasions only (MM-DD). Eid and other lunar dates move every year: add them here yourself each year. The agent posts a greeting when today is within window_days after/before the date.",
+  "occasions": [
+    {"date": "01-01", "name_ar": "عيد الاستقلال المجيد", "name_en": "Sudan Independence Day", "window_days": 0}
+  ]
+}

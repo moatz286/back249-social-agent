@@ -1,0 +1,98 @@
+name: Release post
+
+# Step 1 writes a draft and shows it in the run summary.
+# Step 2 publishes only after a reviewer approves the "release-approval" environment
+# (you can approve from the GitHub mobile app).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App version, e.g. 1.3.0"
+        required: true
+      notes:
+        description: "Release notes (what changed, plain text)"
+        required: true
+  repository_dispatch:
+    types: [app-release]   # fired from the app repo, see README
+
+permissions:
+  contents: write
+
+# Its own queue, so the daily post keeps running while a release waits for approval.
+concurrency:
+  group: social-agent-release
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Write draft
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BACK249_MODEL: ${{ vars.BACK249_MODEL }}
+          BACK249_EFFORT: ${{ vars.BACK249_EFFORT }}
+          VERSION: ${{ github.event.inputs.version || github.event.client_payload.version }}
+          NOTES: ${{ github.event.inputs.notes || github.event.client_payload.notes }}
+        run: |
+          python -m back249_agent release-draft --version "$VERSION" --notes "$NOTES" | tee draft.txt
+          { echo '## Release post draft'; echo '```'; cat draft.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-draft
+          path: drafts/release.json
+
+  publish:
+    needs: draft
+    runs-on: ubuntu-latest
+    environment: release-approval
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-draft
+          path: drafts
+      - name: Publish approved draft
+        env:
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          # lets the run save the new X refresh token X hands back (see README)
+          GH_SECRETS_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          DRY_RUN: "0"
+        run: python -m back249_agent publish-draft --draft drafts/release.json
+      - name: Save post history
+        if: always()
+        run: |
+          # Another run may have saved history since this one started (a release
+          # can wait days for approval), so merge onto the latest branch, then push.
+          git config user.name "back249-social-agent"
+          git config user.email "actions@users.noreply.github.com"
+          [ -f data/history.json ] || exit 0
+          cp data/history.json "$RUNNER_TEMP/ours.json"
+          for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard FETCH_HEAD
+            python -m back249_agent merge-history --ours "$RUNNER_TEMP/ours.json"
+            git add data/history.json
+            git diff --cached --quiet && exit 0
+            git commit -m "chore: update post history"
+            git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep $((attempt * 5))
+          done
+          echo "Could not save post history" >&2
+          exit 1
