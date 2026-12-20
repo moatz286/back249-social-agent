@@ -91,6 +91,8 @@ def main(argv=None):
     d.set_defaults(fn=cmd_publish_draft)
     sub.add_parser("x-login", help="one-time X sign-in on your computer; prints the refresh token").set_defaults(
         fn=lambda a: __import__("back249_agent.xauth", fromlist=["login"]).login())
+    sub.add_parser("check-keys", help="check every key works, without posting anything").set_defaults(
+        fn=lambda a: __import__("back249_agent.checks", fromlist=["run"]).run())
     m = sub.add_parser("merge-history", help="merge this run's history into the latest (used by the workflows)")
     m.add_argument("--ours", required=True)
     m.set_defaults(fn=cmd_merge_history)

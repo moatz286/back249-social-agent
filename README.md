@@ -20,7 +20,10 @@ Writes and publishes posts for the Back in 249 X account and Facebook Page.
 3. **Approval for releases**: Settings > Environments > New environment named
    `release-approval`, tick Required reviewers and add yourself.
 4. Check `config/facts.md`: it must only list real features and your current version.
-5. Test: Actions tab > Regular post > Run workflow (dry run is on by default). Read the
+5. Check the keys: Actions tab > Check keys > Run workflow. It tries each key with a
+   harmless request, posts nothing, and says which Page and X account it would post as,
+   or exactly what is wrong. Run it again whenever you change a secret.
+6. Test: Actions tab > Regular post > Run workflow (dry run is on by default). Read the
    printed post in the run log, then run it again with dry run off.
 
 ### Getting the X keys
@@ -97,6 +100,7 @@ Automatic from the app repo: add a step to your app's release workflow:
 ```
 pip install -r requirements.txt
 cp .env.example .env   # load these variables in your shell
+python -m back249_agent check-keys       # checks every key, posts nothing
 python -m back249_agent regular          # dry run: prints, publishes nothing
 python -m back249_agent release-draft --version 1.3.0 --notes "..."
 python -I -m unittest discover -s tests
