@@ -47,8 +47,8 @@ Recent posts (do not repeat or paraphrase these):
 {recent_block}
 
 Return a JSON object with these keys:
-- "facebook_ar": Arabic Facebook post, 150-500 characters, no URL.
-- "x_ar": Arabic X post, max 230 characters, no URL (the code appends the link).
+- "facebook_ar": Arabic Facebook post in everyday Sudanese dialect, 150-500 characters, no URL.
+- "x_ar": Arabic X post in everyday Sudanese dialect, max 230 characters, no URL (the code appends the link).
 - "x_en": short English version for an X reply, max 270 characters, no URL. It must be written ONLY in English (Latin letters): do not put any Arabic characters in it, and do not copy the Arabic text into it.
 """
 

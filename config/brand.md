@@ -6,8 +6,14 @@ connected to home and to each other through shared photos and memories.
 
 ## Voice
 - Warm, nostalgic, familiar, like a cousin abroad, not a corporation.
-- Arabic is the main language: clear Modern Standard Arabic with a light, friendly tone
-  that Sudanese readers feel at home with. Avoid heavy dialect spelling.
+- Arabic is the main language, written in everyday SUDANESE dialect (العامية السودانية),
+  the way a Sudanese person talks to family, not formal Modern Standard Arabic and not
+  Egyptian, Gulf or Levantine. Use natural Sudanese words and forms, for example: دا / دي
+  (this), شنو (what), كيف الحال / كيفنكم, هسي (now), مرة (very), كدا (like this), عشان
+  (so that), بتاع / بتاعة, ما بتتنسى, بنفتكر, لمّة (gathering), الحبوبة, الحارة, جبنة (coffee
+  gathering), شاي بالنعناع. Use dialect verb forms (بيلموا, بنشوف, شارك → ورّينا / شاركونا).
+  Keep spelling simple and readable so every Arabic reader still understands it; do not
+  turn it into a caricature or stack slang in every sentence.
 - Short. One idea per post. Emojis: at most 2, never a wall of them.
 - Hashtags: at most 3, mix of Arabic and English (for example #249 #السودان #Sudan).
 - The call to action is soft: "جرّب التطبيق", "شاركنا", "حمّله الآن". No hard selling.
