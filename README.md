@@ -14,7 +14,7 @@ Writes and publishes posts for the Back in 249 X account and Facebook Page.
    The post history (`data/history.json`) is public in a public repo, but it only
    holds posts that are already public.
 2. Add these under Settings > Secrets and variables > Actions > New repository secret:
-   - `ANTHROPIC_API_KEY`: from console.anthropic.com > API keys.
+   - `ANTHROPIC_API_KEY`: from console.anthropic.com > API keys. Or, for a free option, `GEMINI_API_KEY` from aistudio.google.com/apikey (used when no Anthropic key is set; force with the repo variable `BACK249_PROVIDER`).
    - `X_CLIENT_ID`, `X_CLIENT_SECRET`, `X_REFRESH_TOKEN`, `GH_SECRETS_TOKEN`: see "Getting the X keys".
    - `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN`: see "Getting the Facebook keys".
 3. **Approval for releases**: Settings > Environments > New environment named

@@ -246,5 +246,35 @@ class Tests(unittest.TestCase):
             self.assertEqual((e["x_id"], e["fb_id"]), ("1", "2"))
 
 
+class GeminiTests(unittest.TestCase):
+    def _call(self, status, body):
+        import os
+        from unittest import mock
+        resp = mock.Mock(status_code=status, text=json.dumps(body))
+        resp.json.return_value = body
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "k"}), \
+                mock.patch("requests.post", return_value=resp) as post:
+            try:
+                return writer._gemini_complete("SYS", "USER"), post
+            except Exception as e:
+                return e, post
+
+    def test_returns_text_and_strips_additional_properties(self):
+        out, post = self._call(200, {"candidates": [{"finishReason": "STOP",
+                               "content": {"parts": [{"text": '{"a": 1}'}]}}]})
+        self.assertEqual(out, '{"a": 1}')
+        schema = post.call_args.kwargs["json"]["generationConfig"]["responseSchema"]
+        self.assertNotIn("additionalProperties", json.dumps(schema))
+        self.assertEqual(post.call_args.kwargs["headers"], {"x-goog-api-key": "k"})
+
+    def test_safety_block_is_refused(self):
+        out, _ = self._call(200, {"candidates": [{"finishReason": "SAFETY", "content": {"parts": []}}]})
+        self.assertIsInstance(out, writer.Refused)
+
+    def test_http_error_raises(self):
+        out, _ = self._call(429, {"error": "quota"})
+        self.assertIsInstance(out, RuntimeError)
+
+
 if __name__ == "__main__":
     unittest.main()

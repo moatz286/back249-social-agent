@@ -7,7 +7,13 @@ DATA_DIR = ROOT / "data"
 HISTORY_FILE = DATA_DIR / "history.json"
 DRAFT_DIR = ROOT / "drafts"
 
-MODEL = os.getenv("BACK249_MODEL") or "claude-sonnet-5-5"
+# Provider: BACK249_PROVIDER=anthropic|gemini. If unset, Gemini is used only when
+# GEMINI_API_KEY is present and ANTHROPIC_API_KEY is not.
+PROVIDER = (os.getenv("BACK249_PROVIDER")
+            or ("gemini" if os.getenv("GEMINI_API_KEY") and not os.getenv("ANTHROPIC_API_KEY")
+                else "anthropic")).lower()
+MODEL = os.getenv("BACK249_MODEL") or (
+    "gemini-2.5-flash" if PROVIDER == "gemini" else "claude-sonnet-5-5")
 EFFORT = os.getenv("BACK249_EFFORT") or "low"  # low | medium | high
 SITE_URL = os.getenv("APP_URL", "https://back-in-249.web.app")
 GRAPH_VERSION = os.getenv("FB_GRAPH_VERSION", "v23.0")

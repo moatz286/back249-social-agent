@@ -2,6 +2,7 @@
 import datetime as dt
 import difflib
 import json
+import os
 import re
 
 from . import config
@@ -129,12 +130,56 @@ def _anthropic_complete(system, user):
     return next(b.text for b in resp.content if b.type == "text")
 
 
+def _strip_schema(node):
+    """Gemini's responseSchema rejects `additionalProperties`."""
+    if isinstance(node, dict):
+        return {k: _strip_schema(v) for k, v in node.items() if k != "additionalProperties"}
+    return node
+
+
+def _gemini_complete(system, user):
+    """One request to Gemini (free tier works). Returns the JSON text of the post."""
+    import requests
+    resp = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{config.MODEL}:generateContent",
+        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+        json={
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"text": user}]}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "responseSchema": _strip_schema(POST_SCHEMA),
+                "maxOutputTokens": 4000,
+            },
+        },
+        timeout=90,
+    )
+    if resp.status_code != 200:
+        raise RuntimeError(f"Gemini error {resp.status_code}: {resp.text[:200]}")
+    data = resp.json()
+    cands = data.get("candidates") or []
+    if not cands:
+        raise Refused(f"the model returned no candidate ({data.get('promptFeedback')})")
+    cand = cands[0]
+    if cand.get("finishReason") in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST"):
+        raise Refused(f"the model declined ({cand.get('finishReason')})")
+    if cand.get("finishReason") == "MAX_TOKENS":
+        raise ValueError("reply was cut off at max tokens")
+    return "".join(p.get("text", "") for p in cand["content"]["parts"])
+
+
+def _default_complete(system, user):
+    if config.PROVIDER == "gemini":
+        return _gemini_complete(system, user)
+    return _anthropic_complete(system, user)
+
+
 def generate(kind, pillar, recent, extra="", complete=None, tries=3):
     """Returns a validated post dict. Raises RuntimeError if no valid post after retries.
 
     Each retry is a fresh one-message request that lists what was wrong with the
     previous attempt (no edited conversation history to keep in step)."""
-    complete = complete or _anthropic_complete
+    complete = complete or _default_complete
     system = system_prompt()
     prompt = build_prompt(kind, pillar, recent, extra)
     user, last_errors = prompt, []

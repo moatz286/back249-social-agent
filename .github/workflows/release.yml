@@ -37,6 +37,8 @@ jobs:
       - name: Write draft
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BACK249_PROVIDER: ${{ vars.BACK249_PROVIDER }}
           BACK249_MODEL: ${{ vars.BACK249_MODEL }}
           BACK249_EFFORT: ${{ vars.BACK249_EFFORT }}
           VERSION: ${{ github.event.inputs.version || github.event.client_payload.version }}
