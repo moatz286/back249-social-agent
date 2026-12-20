@@ -68,6 +68,36 @@ def cmd_publish_draft(args):
     return publish(post, "release", "release", config.DRY_RUN)
 
 
+def cmd_x_catch_up(args, x_fn=None, hist_path=None):
+    """Posts the latest post that never made it to X (e.g. X had no credits),
+    exactly as written, and records its X ids. No new post, nothing on Facebook."""
+    x_fn = x_fn or publishers.post_x
+    items = history.load(hist_path)
+    entry = next((i for i in reversed(items)
+                  if not i.get("x_id") and i.get("x_ar") and i.get("x_en")), None)
+    if entry is None:
+        print("Nothing to catch up: every saved post is already on X.")
+        return 0
+    print(f"Catching up on X: the {entry.get('kind')} post from {entry.get('ts')}")
+    if config.DRY_RUN:
+        print("[DRY RUN] nothing published")
+        print("--- X (Arabic) ---\n" + entry["x_ar"] + "\n" + config.SITE_URL)
+        print("--- X (English reply) ---\n" + entry["x_en"])
+        return 0
+    try:
+        ids = x_fn(entry["x_ar"], entry["x_en"], config.SITE_URL)
+    except publishers.PartialPost as e:
+        history.update(entry, e.ids, hist_path)
+        print(f"ERROR publishing to x: {e}", file=sys.stderr)
+        return 1
+    except Exception as e:  # noqa: BLE001
+        print(f"ERROR publishing to x: {e}", file=sys.stderr)
+        return 1
+    history.update(entry, ids, hist_path)
+    print(f"Posted to X: {ids}")
+    return 0
+
+
 def cmd_merge_history(args):
     """Merge a saved copy of this run's history into the current history file."""
     ours = history.load(pathlib.Path(args.ours))
@@ -93,6 +123,8 @@ def main(argv=None):
         fn=lambda a: __import__("back249_agent.xauth", fromlist=["login"]).login())
     sub.add_parser("check-keys", help="check every key works, without posting anything").set_defaults(
         fn=lambda a: __import__("back249_agent.checks", fromlist=["run"]).run())
+    sub.add_parser("x-catch-up", help="post the latest post that X missed, to X only").set_defaults(
+        fn=cmd_x_catch_up)
     m = sub.add_parser("merge-history", help="merge this run's history into the latest (used by the workflows)")
     m.add_argument("--ours", required=True)
     m.set_defaults(fn=cmd_merge_history)

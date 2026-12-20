@@ -36,6 +36,7 @@ connected to home and to each other through shared photos and memories.
 - Every sentence must be correct, complete and make sense to a Sudanese reader.
 - Re-read every Arabic word for spelling mistakes and doubled or missing letters
   (for example خلّينا, not خلينينا). Do not invent words or forms.
+- Use Sudanese spellings, not Gulf or Levantine ones: tea is شاي (never شاهي).
 - If you are not sure a dialect word or phrase is right, use a simpler common word.
 - The English reply says the same thing as the Arabic post, in natural English.
 

@@ -195,6 +195,19 @@ def _default_complete(system, user):
     return _anthropic_complete(system, user)
 
 
+# Words the model sometimes spells the Gulf/Levantine way; fixed before checking.
+SPELLING = {"شاهي": "شاي"}
+
+
+def fix_spelling(post):
+    for key in ("facebook_ar", "x_ar"):
+        if isinstance(post.get(key), str):
+            for wrong, right in SPELLING.items():
+                # also with a prefix (الشاهي, وشاهي), but not inside a longer word (شاهين)
+                post[key] = re.sub(rf"{wrong}(?![\u0600-\u06FF])", right, post[key])
+    return post
+
+
 def generate(kind, pillar, recent, extra="", complete=None, tries=3):
     """Returns a validated post dict. Raises RuntimeError if no valid post after retries.
 
@@ -207,7 +220,7 @@ def generate(kind, pillar, recent, extra="", complete=None, tries=3):
     for _ in range(tries):
         try:
             raw = complete(system, user)
-            post = json.loads(raw)
+            post = fix_spelling(json.loads(raw))
             last_errors = validate(post, recent)
         except Refused:
             raise

@@ -164,6 +164,72 @@ class Tests(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertEqual(history.load(path)[0]["x_id"], "9")  # recorded, so it is not repeated
 
+    def test_fix_spelling_tea(self):
+        post = writer.fix_spelling(dict(GOOD, facebook_ar="شاهي العصر والشاهي بالنعناع مع شاهين",
+                                        x_ar="وشاهي الصباح"))
+        self.assertEqual(post["facebook_ar"], "شاي العصر والشاي بالنعناع مع شاهين")
+        self.assertEqual(post["x_ar"], "وشاي الصباح")
+
+    def test_generate_fixes_spelling_before_returning(self):
+        bad = dict(GOOD, facebook_ar=GOOD["facebook_ar"] + " وشاهي")
+        post = writer.generate("regular", "tip", [], complete=lambda s, u: json.dumps(bad))
+        self.assertIn("وشاي", post["facebook_ar"])
+        self.assertNotIn("شاهي", post["facebook_ar"])
+
+    def test_history_merge_combines_versions_of_the_same_post(self):
+        post = {"ts": "2026-12-20T21:13:56+00:00", "kind": "regular", "facebook_ar": "ف",
+                "x_ar": "س", "fb_id": "1"}
+        caught_up = dict(post, x_id="9", x_reply_id="10")
+        merged = history.merge([caught_up], [post])
+        self.assertEqual(merged, [caught_up])
+
+    def test_x_catch_up_posts_the_missed_post_only_to_x(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "history.json"
+            done = {"ts": "2026-12-19T10:00:00+00:00", "kind": "regular", "facebook_ar": "أ",
+                    "x_ar": "أ", "x_en": "a", "fb_id": "1", "x_id": "5"}
+            missed = {"ts": "2026-12-20T21:13:56+00:00", "kind": "regular", "facebook_ar": "ب",
+                      "x_ar": "ب عربي", "x_en": "b english", "fb_id": "2"}
+            path.write_text(json.dumps([done, missed], ensure_ascii=False), encoding="utf-8")
+            calls = []
+
+            def fake_x(ar, en, link):
+                calls.append((ar, en, link))
+                return {"x_id": "9", "x_reply_id": "10"}
+
+            old = config.DRY_RUN
+            config.DRY_RUN = False
+            try:
+                self.assertEqual(cli.cmd_x_catch_up(None, x_fn=fake_x, hist_path=path), 0)
+                # nothing left to catch up: a second run posts nothing
+                self.assertEqual(cli.cmd_x_catch_up(None, x_fn=fake_x, hist_path=path), 0)
+            finally:
+                config.DRY_RUN = old
+            self.assertEqual(calls, [("ب عربي", "b english", config.SITE_URL)])
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(len(saved), 2)
+            self.assertEqual(saved[1]["x_id"], "9")
+            self.assertEqual(saved[1]["fb_id"], "2")
+
+    def test_x_catch_up_dry_run_and_failure(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "history.json"
+            missed = {"ts": "t", "kind": "regular", "facebook_ar": "ب", "x_ar": "ب", "x_en": "b"}
+            path.write_text(json.dumps([missed], ensure_ascii=False), encoding="utf-8")
+            calls = []
+            self.assertEqual(cli.cmd_x_catch_up(None, x_fn=lambda *a: calls.append(a), hist_path=path), 0)
+            self.assertEqual(calls, [], "dry run must not post")
+
+            def broke(*a):
+                raise RuntimeError("X error 402: credits depleted")
+            old = config.DRY_RUN
+            config.DRY_RUN = False
+            try:
+                self.assertEqual(cli.cmd_x_catch_up(None, x_fn=broke, hist_path=path), 1)
+            finally:
+                config.DRY_RUN = old
+            self.assertNotIn("x_id", json.loads(path.read_text(encoding="utf-8"))[0])
+
     def test_history_merge_keeps_both_runs(self):
         old = {"ts": "2027-01-01T16:00:00+00:00", "pillar": "tip"}
         daily = {"ts": "2027-01-02T16:00:00+00:00", "pillar": "nostalgia"}

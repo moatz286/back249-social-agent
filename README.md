@@ -25,6 +25,9 @@ Writes and publishes posts for the Back in 249 X account and Facebook Page.
    or exactly what is wrong. Run it again whenever you change a secret.
 6. Test: Actions tab > Regular post > Run workflow (dry run is on by default). Read the
    printed post in the run log, then run it again with dry run off.
+   If one platform fails (for example X runs out of API credits), fix it and run Regular
+   post again with **X only** ticked: it posts the latest post X missed, exactly as
+   written, without writing a new one or posting to Facebook again.
 
 ### Getting the X keys
 X apps created on or after 1 December 2026 cannot use OAuth 1.0a (API key + access
