@@ -253,6 +253,7 @@ class GeminiTests(unittest.TestCase):
         resp = mock.Mock(status_code=status, text=json.dumps(body))
         resp.json.return_value = body
         with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "k"}), \
+                mock.patch("time.sleep"), \
                 mock.patch("requests.post", return_value=resp) as post:
             try:
                 return writer._gemini_complete("SYS", "USER"), post
@@ -271,9 +272,10 @@ class GeminiTests(unittest.TestCase):
         out, _ = self._call(200, {"candidates": [{"finishReason": "SAFETY", "content": {"parts": []}}]})
         self.assertIsInstance(out, writer.Refused)
 
-    def test_http_error_raises(self):
-        out, _ = self._call(429, {"error": "quota"})
+    def test_http_error_raises_after_retries(self):
+        out, post = self._call(429, {"error": "quota"})
         self.assertIsInstance(out, RuntimeError)
+        self.assertEqual(post.call_count, 5)
 
 
 if __name__ == "__main__":

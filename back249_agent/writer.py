@@ -4,6 +4,7 @@ import difflib
 import json
 import os
 import re
+import time
 
 from . import config
 from .xlen import weighted_length
@@ -140,20 +141,24 @@ def _strip_schema(node):
 def _gemini_complete(system, user):
     """One request to Gemini (free tier works). Returns the JSON text of the post."""
     import requests
-    resp = requests.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{config.MODEL}:generateContent",
-        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-        json={
-            "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": user}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "responseSchema": _strip_schema(POST_SCHEMA),
-                "maxOutputTokens": 4000,
+    for attempt in range(5):
+        resp = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{config.MODEL}:generateContent",
+            headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+            json={
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": [{"text": user}]}],
+                "generationConfig": {
+                    "responseMimeType": "application/json",
+                    "responseSchema": _strip_schema(POST_SCHEMA),
+                    "maxOutputTokens": 4000,
+                },
             },
-        },
-        timeout=90,
-    )
+            timeout=90,
+        )
+        if resp.status_code not in (429, 500, 502, 503, 504):
+            break
+        time.sleep(5 * 2 ** attempt)  # 5, 10, 20, 40 s: demand spikes are temporary
     if resp.status_code != 200:
         raise RuntimeError(f"Gemini error {resp.status_code}: {resp.text[:200]}")
     data = resp.json()
