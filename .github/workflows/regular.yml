@@ -1,8 +1,10 @@
 name: Regular post
 
 on:
-  schedule:
-    - cron: "0 16 * * *"   # 18:00 Khartoum time (UTC+2), every day. Edit to change frequency.
+  # Daily schedule is OFF until the post style is approved. To turn it on again,
+  # uncomment these two lines (18:00 Khartoum time = 16:00 UTC).
+  # schedule:
+  #   - cron: "0 16 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
