@@ -30,6 +30,14 @@ class Tests(unittest.TestCase):
         self.assertTrue(writer.validate(dict(GOOD, x_en="سلام"), []))
         self.assertTrue(writer.validate(dict(GOOD, facebook_ar="ب #a #b #c #d"), []))
 
+    def test_validate_rejects_sad_words_and_storage_pitch(self):
+        sad = dict(GOOD, facebook_ar=GOOD["facebook_ar"].replace("ما بتتنسى", "بتقلب علينا المواجع"))
+        self.assertTrue(any("avoids" in e for e in writer.validate(sad, [])))
+        storage = dict(GOOD, x_ar="احفظ صورك عشان ما تضيع #249")
+        self.assertTrue(any("avoids" in e for e in writer.validate(storage, [])))
+        english = dict(GOOD, x_en="Keep them safe in one place, your photo backup.")
+        self.assertTrue(any("avoids" in e for e in writer.validate(english, [])))
+
     def test_validate_rejects_repeat(self):
         self.assertIn("too similar to a recent post", writer.validate(GOOD, [GOOD["facebook_ar"]]))
 

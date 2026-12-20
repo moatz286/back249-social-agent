@@ -12,6 +12,12 @@ from .xlen import weighted_length
 _ARABIC = re.compile(r"[\u0600-\u06FF]")
 _HASHTAG = re.compile(r"(?<!\w)#\w+")
 _URL_OR_MENTION = re.compile(r"https?://|www\.|(?<!\w)@\w+")
+# Sad words, and wording that sells the app as photo storage (it is a community).
+_AVOID = (
+    "المواجع", "الوجع", "الحزن", "حزين", "الدموع", "دموع", "الفراق", "الألم", "القهر",
+    "ما تضيع", "ما يضيعوا", "ما تتضيع",
+    "keep them safe", "safe and sound", "storage", "backup", "back up",
+)
 
 
 def _read(name):
@@ -50,6 +56,11 @@ Return a JSON object with these keys:
 - "facebook_ar": Arabic Facebook post in everyday Sudanese dialect, 150-500 characters, no URL.
 - "x_ar": Arabic X post in everyday Sudanese dialect, max 230 characters, no URL (the code appends the link).
 - "x_en": short English version for an X reply, max 270 characters, no URL. It must be written ONLY in English (Latin letters): do not put any Arabic characters in it, and do not copy the Arabic text into it.
+
+Before answering, check each text: warm and hopeful (no sad or pain words); it presents
+the app as a community for sharing memories with people (never as photo storage or a
+place to keep photos safe); every Arabic word is spelled correctly and every sentence
+makes sense.
 """
 
 
@@ -71,6 +82,11 @@ def validate(post, recent):
             errors.append(f"{key} has more than 3 hashtags")
     if not _ARABIC.search(post["facebook_ar"]) or not _ARABIC.search(post["x_ar"]):
         errors.append("Arabic posts must be in Arabic")
+    for key in ("facebook_ar", "x_ar", "x_en"):
+        hits = [w for w in _AVOID if w in post[key].lower()]
+        if hits:
+            errors.append(f"{key} uses words the brand avoids: {', '.join(hits)} "
+                          "(keep it warm, and present the app as sharing, not photo storage)")
     if _ARABIC.search(post["x_en"]):
         errors.append("x_en must be English")
     if not 120 <= len(post["facebook_ar"]) <= 600:
